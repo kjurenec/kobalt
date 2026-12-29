@@ -16,6 +16,7 @@ enum class Error {
     Offline,
     KeyRejected,
     FolderNotShared,
+    ApiDisabled,
     StorageFull,
     RecordDamaged,
     Cancelled,
@@ -70,6 +71,8 @@ private:
         Error error = Error::None;
         int status = 0;
         QUrl redirect;
+        // Google's explanation when the status is not 200.
+        QByteArray problem;
     };
 
     Reply send(QNetworkRequest request, QIODevice &output, qint64 limit,

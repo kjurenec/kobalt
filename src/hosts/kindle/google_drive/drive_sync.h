@@ -15,7 +15,8 @@ struct Options
 struct Result
 {
     Error error = Error::None;
-    int added = 0, failed = 0;
+    // `found` counts every readable book in the Drive folder.
+    int found = 0, added = 0, failed = 0;
     bool paused = false;
 };
 

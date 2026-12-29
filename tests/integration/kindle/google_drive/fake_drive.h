@@ -43,6 +43,8 @@ public:
     QVector<Request> requests;
     int pageSize = 1000, tokenStatus = 200, rejectTokens = 0, issued = 0;
     bool folderShared = true;
+    // The reason of a 403 answer to every request for files.
+    QByteArray forbidden;
     // Hold downloads open, or close them after half of the body.
     bool stall = false;
     QString truncate, broken;
@@ -174,6 +176,9 @@ private:
             --rejectTokens;
             return reply(socket, 401, "{}");
         }
+        if (!forbidden.isEmpty())
+            return reply(socket, 403,
+                         "{\"error\":{\"errors\":[{\"reason\":\"" + forbidden + "\"}]}}");
         if (request.path == "/files")
             return list(socket, request.query);
         const auto id = request.path.mid(7);

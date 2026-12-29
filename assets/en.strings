@@ -423,6 +423,9 @@
 "google_drive.offline" = "Kobalt couldn't reach Google Drive. Check your Wi-Fi connection and your Kindle's date and time, then try again.";
 "google_drive.key_rejected" = "Google didn't accept your key file. Check the file and your Kindle's date and time.";
 "google_drive.not_shared" = "Kobalt couldn't open your Google Drive folder. Check the folder link and that you've shared the folder with your service account.";
+"google_drive.api_disabled" = "The Google Drive API is turned off for your service account. Turn it on in Google Cloud, wait a few minutes, then try again.";
+"google_drive.no_books" = "There are no EPUB or Markdown books in your Google Drive folder.";
+"google_drive.slept" = "The import stopped when your Kindle went to sleep. Import again to download the rest.";
 "google_drive.setup_invalid" = "Kobalt couldn't read your Google Drive setup files. Copy key.json and folder.txt to your Kindle again.";
 "google_drive.storage_full" = "There isn't enough space on your Kindle for the next book.";
 "google_drive.record_damaged" = "Kobalt couldn't read its list of downloaded books. Remove downloads.json from the google-drive folder to start a new one.";

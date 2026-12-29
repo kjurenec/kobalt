@@ -8,7 +8,9 @@
 #include <QEvent>
 #include <QFile>
 #include <QFileInfo>
+#include <QPointer>
 #include <QThreadPool>
+#include <QWidget>
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -34,7 +36,8 @@ QString message(const Result &result)
         if (result.failed)
             parts.append(strings::get("google_drive.some_failed"));
         else if (!result.added)
-            parts.append(strings::get("google_drive.up_to_date"));
+            parts.append(strings::get(result.found ? "google_drive.up_to_date"
+                                                   : "google_drive.no_books"));
         break;
     case Error::Offline:
         parts.append(strings::get("google_drive.offline"));
@@ -54,7 +57,12 @@ QString message(const Result &result)
     case Error::Failed:
         parts.append(strings::get("google_drive.failed"));
         break;
+    case Error::ApiDisabled:
+        parts.append(strings::get("google_drive.api_disabled"));
+        break;
+    // Only sleep reports this. Closing Kobalt needs no message.
     case Error::Cancelled:
+        parts.append(strings::get("google_drive.slept"));
         break;
     }
     return parts.join(' ');
@@ -75,7 +83,12 @@ public:
           network(services.network())
     {
         worker.setMaxThreadCount(1);
-        start.library()->syncGoogleDrive = [this] { tap(); };
+        const auto addToMenu = [this] {
+            this->start.library()->syncGoogleDrive = [this] { tap(); };
+        };
+        addToMenu();
+        // A new interface text size builds another Library.
+        connect(&start, &shell::StartScreen::libraryThemeApplied, this, addToMenu);
         const auto beginReading = [this] {
             reading = true;
             if (run)
@@ -88,10 +101,12 @@ public:
         connect(&window, &Window::bookFailed, this, &Action::endReading);
         connect(&window, &Window::deviceSleeping, this, [this](bool value) {
             sleeping = value;
-            if (sleeping)
+            if (sleeping) {
+                slept = slept || run || waiting;
                 cancel();
-            else
+            } else {
                 report();
+            }
         });
         window.installEventFilter(this);
     }
@@ -128,36 +143,43 @@ private:
     void tap()
     {
         reading = false;
-        if (run) {
+        slept = false;
+        if (run && run->cancelled) {
+            // The device just woke up and the old transfer is still ending.
+            again = true;
+        } else if (run) {
             run->paused = false;
         } else {
-            total = {};
-            finished = {};
+            if (!waiting && !finished)
+                total = {};
+            finished = false;
             begin();
         }
         // The result can already be there when no connection was needed.
         if (run)
-            start.library()->showNotice(strings::get("google_drive.title"),
-                                        strings::get("google_drive.syncing"), [] { });
+            show(strings::get("google_drive.syncing"), [] { });
     }
 
     void begin()
     {
         waiting = false;
         run = std::make_shared<Run>();
+        run->paused = reading;
         network->prepare(false, [this, current = run](bool connected) {
             if (current->cancelled || run != current)
                 return;
             if (!connected) {
-                finish({ { Error::Offline } });
+                Outcome offline;
+                offline.result.error = Error::Offline;
+                finish(offline);
                 return;
             }
+            transferring = true;
             worker.start([this, current, setup = setup, root = root, endpoints = endpoints] {
                 const auto outcome = sync(*current, setup, root, endpoints);
                 QMetaObject::invokeMethod(
                         this, [this, outcome] { finish(outcome); }, Qt::QueuedConnection);
             });
-            transferring = true;
         });
     }
 
@@ -185,10 +207,15 @@ private:
         run.reset();
         transferring = false;
         network->release();
+        total.found = outcome.result.found;
         total.added += outcome.result.added;
         total.failed = outcome.result.failed;
         total.error = cancelled ? Error::Cancelled : outcome.result.error;
         setupValid = outcome.setupValid;
+        if (std::exchange(again, false)) {
+            begin();
+            return;
+        }
         if (outcome.result.paused && !cancelled) {
             waiting = true;
             if (!reading)
@@ -199,20 +226,43 @@ private:
         report();
     }
 
-    // Results wait until the user can see the Library.
+    // The button of the message that the Library shows now.
+    QWidget *shownNotice() const
+    {
+        auto *library = start.library();
+        for (auto *button : library->findChildren<QWidget *>("libraryNoticeOk"))
+            if (button->isVisibleTo(library))
+                return button;
+        return nullptr;
+    }
+
+    void show(const QString &text, std::function<void()> acknowledged = {})
+    {
+        start.library()->showNotice(strings::get("google_drive.title"), text,
+                                    std::move(acknowledged));
+        ownNotice = shownNotice();
+    }
+
+    // Results wait until the user can see the Library and has read any other
+    // message, such as why a book did not open.
     void report()
     {
         if (!finished || reading || sleeping)
             return;
+        auto *notice = shownNotice();
+        if (notice && notice != ownNotice) {
+            connect(notice, &QObject::destroyed, this, &Action::report, Qt::QueuedConnection);
+            return;
+        }
         finished = false;
         auto *library = start.library();
         library->withdrawNotice();
         if (total.added)
             library->rescan();
-        if (total.error != Error::Cancelled)
-            library->showNotice(strings::get("google_drive.title"),
-                                setupValid ? message(total)
-                                           : strings::get("google_drive.setup_invalid"));
+        if (!setupValid)
+            show(strings::get("google_drive.setup_invalid"));
+        else if (total.error != Error::Cancelled || slept)
+            show(message(total));
     }
 
     void endReading()
@@ -228,6 +278,7 @@ private:
 
     void cancel()
     {
+        again = false;
         if (waiting) {
             // Books from before the pause still belong in the Library.
             waiting = false;
@@ -250,7 +301,8 @@ private:
     std::shared_ptr<Run> run;
     Result total;
     bool transferring = false, waiting = false, finished = false, setupValid = true;
-    bool reading = false, sleeping = false;
+    bool reading = false, sleeping = false, slept = false, again = false;
+    QPointer<QWidget> ownNotice;
     QThreadPool worker;
 };
 } // namespace

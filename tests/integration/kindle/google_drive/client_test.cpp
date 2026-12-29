@@ -147,6 +147,12 @@ private slots:
             fake.tokenStatus = 503;
             QCOMPARE(client(fake).list(files), drive::Error::Failed);
             fake.tokenStatus = 200;
+            // The project never enabled the Drive API, or asked too often.
+            fake.forbidden = "accessNotConfigured";
+            QCOMPARE(client(fake).list(files), drive::Error::ApiDisabled);
+            fake.forbidden = "userRateLimitExceeded";
+            QCOMPARE(client(fake).list(files), drive::Error::Failed);
+            fake.forbidden.clear();
             fake.folderShared = false;
             QCOMPARE(client(fake).list(files), drive::Error::FolderNotShared);
         }

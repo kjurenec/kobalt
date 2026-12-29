@@ -11,7 +11,7 @@ You need a Google Cloud service account. It is a separate account that can open 
 3. Open the account and choose **Keys > Add key > Create new key > JSON**. Rename the downloaded file to `key.json`.
 4. In Google Drive, share your books folder with the service account's email address as **Viewer**.
 5. Create a plain text file named `folder.txt` that contains only the folder's link.
-6. Start Kobalt on the Kindle once, then exit it. Connect the Kindle over USB and create a `google-drive` folder inside `kobalt/data`. Copy both files into it.
+6. Start Kobalt on the Kindle once, then exit it. Connect the Kindle over USB and create a `google-drive` folder inside `kobalt/data`. Copy both files into it. If the menu item doesn't appear, check that the names aren't `key.json.json` or `folder.txt.txt`. Windows can hide the last part.
 7. Eject the Kindle and start Kobalt. The menu item appears only when both files are there.
 
 Anyone who holds the Kindle can copy the key. It gives read access to the folders you shared with that account. To revoke it, delete the key in Google Cloud. Never commit a key to this repository.
@@ -25,7 +25,7 @@ Anyone who holds the Kindle can copy the key. It gives read access to the folder
 - If you replace a book in Drive with a new version of the same file, Kobalt does not download it. Upload it as a new file instead.
 - Kobalt does not replace files on the Kindle. If a different file has the same name, the new book gets a number.
 - Opening a book lets the current download finish. The rest of the import continues when you return to the Library.
-- Sleep, USB and closing Kobalt stop the import. Import again to download the remaining books.
+- Sleep, USB and closing Kobalt stop the import. Import again to download the remaining books. For a large first import, tap the screen now and then to keep the Kindle awake.
 - Kobalt keeps 100 MB of storage free.
 
 Kobalt records finished downloads in `kobalt/data/google-drive/downloads.json`. If you remove that file, the next import also downloads the books you deleted from the Kindle.

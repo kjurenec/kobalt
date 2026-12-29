@@ -127,7 +127,7 @@ Client::Reply Client::send(QNetworkRequest request, QIODevice &output, qint64 li
 {
     mainthread::blocking("Google Drive request");
     if (cancelled())
-        return { Error::Cancelled, 0, {} };
+        return { Error::Cancelled, 0, {}, {} };
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
     request.setTransferTimeout(30000);
@@ -140,11 +140,14 @@ Client::Reply Client::send(QNetworkRequest request, QIODevice &output, qint64 li
         return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     };
     bool stopped = false, rejected = false;
+    QByteArray problem;
     const auto drain = [&] {
         while (!rejected && reply->bytesAvailable()) {
             const auto part = reply->read(65536);
-            if (status() != 200)
+            if (status() != 200) {
+                problem += part.left(65536 - problem.size());
                 continue;
+            }
             limit -= part.size();
             rejected = part.isEmpty() || limit < 0 || output.write(part) != part.size();
         }
@@ -168,14 +171,14 @@ Client::Reply Client::send(QNetworkRequest request, QIODevice &output, qint64 li
         loop.exec();
     drain();
     if (stopped)
-        return { Error::Cancelled, 0, {} };
+        return { Error::Cancelled, 0, {}, {} };
     if (rejected)
-        return { Error::Failed, 0, {} };
+        return { Error::Failed, 0, {}, {} };
     // No answer, or one that ended early.
     if (!status() || (status() == 200 && reply->error() != QNetworkReply::NoError))
-        return { Error::Offline, 0, {} };
+        return { Error::Offline, 0, {}, {} };
     return { Error::None, status(),
-             reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl() };
+             reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl(), problem };
 }
 
 Error Client::signIn()
@@ -244,6 +247,11 @@ Error Client::get(const QUrl &url, QIODevice &output, qint64 limit)
                 return Error::KeyRejected;
             continue;
         }
+        // Signing in works even if the project never enabled the Drive API.
+        if (reply.status == 403
+            && (reply.problem.contains("accessNotConfigured")
+                || reply.problem.contains("SERVICE_DISABLED")))
+            return Error::ApiDisabled;
         if (reply.status == 404)
             return Error::FolderNotShared;
         return reply.status == 200 ? Error::None : Error::Failed;

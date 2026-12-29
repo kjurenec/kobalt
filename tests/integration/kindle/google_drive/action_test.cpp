@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QDirIterator>
 #include <QLabel>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -431,6 +432,75 @@ private slots:
         // The screens go first, then the sync.
         window.reset();
         QCOMPARE(fake->requests.size(), 0);
+    }
+
+    // The Library is built again when the interface text size changes.
+    void keepsMenuAfterTextSize()
+    {
+        show();
+        auto *start = window->findChild<shell::StartScreen *>();
+        const QPointer<library::LibraryView> before = view();
+        auto preferences = view()->readerPreferences();
+        preferences["interface_text_size"] = 125;
+        start->applyLibraryTheme(preferences, test::readerFonts());
+        QVERIFY(view() != before);
+        tapSync();
+        QTRY_VERIFY(says(text("google_drive.added_one")));
+    }
+
+    // A folder can hold only books that Kobalt cannot read.
+    void explainsEmptyFolder()
+    {
+        fake->items = { { "book-id-0000001", "Book.azw3", FakeDrive::rootId, epub } };
+        show();
+        tapSync();
+        QTRY_VERIFY(says(text("google_drive.no_books")));
+        fake->forbidden = "accessNotConfigured";
+        tapSync();
+        QTRY_VERIFY(says(text("google_drive.api_disabled")));
+    }
+
+    // After waking, the user learns that the import is not complete.
+    void explainsSleep()
+    {
+        fake->stall = true;
+        show();
+        tapSync();
+        QTRY_COMPARE(downloaded().size(), 1);
+        window->simulatePowerEvent("goingToScreenSaver");
+        QTRY_COMPARE(radio.released, 1);
+        window->simulatePowerEvent("outOfScreenSaver");
+        QTRY_VERIFY(says(text("google_drive.slept")));
+    }
+
+    // A tap right after waking counts, even while the old transfer still ends.
+    void tapWhileStopping()
+    {
+        fake->stall = true;
+        show();
+        tapSync();
+        QTRY_COMPARE(downloaded().size(), 1);
+        fake->stall = false;
+        window->simulatePowerEvent("goingToScreenSaver");
+        window->simulatePowerEvent("outOfScreenSaver");
+        QCOMPARE(radio.released, 0);
+        tapSync();
+        QTRY_VERIFY(says(text("google_drive.added_one")));
+        QCOMPARE(radio.prepared, 2);
+    }
+
+    // An import result waits until the user has read another message.
+    void keepsOtherNotices()
+    {
+        show();
+        tapSync();
+        view()->dismiss();
+        view()->showNotice("Another title", "Another message", [] { });
+        QTRY_COMPARE(radio.released, 1);
+        QTest::qWait(50);
+        QVERIFY(says("Another message"));
+        view()->dismiss();
+        QTRY_VERIFY(says(text("google_drive.added_one")));
     }
 
     // Destroying the window in the middle of a transfer waits for its worker.

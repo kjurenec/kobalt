@@ -25,7 +25,8 @@ target_include_directories(kobalt-drive-action-tests PRIVATE "${KOBALT_ROOT}/tes
 target_compile_definitions(kobalt-drive-action-tests PRIVATE KOBALT_KINDLE_NATIVE_TESTING
     KOBALT_TEST_ZIP="${KOBALT_TEST_ZIP}")
 foreach(check menuNeedsHost hiddenWithoutSetup neverStartsAlone syncAddsBooks explainsProblems
-        secondTap pausesForBook exitEndsPausedSync sleepAndExit endsWhileConnecting closesDuringTransfer)
+        secondTap pausesForBook exitEndsPausedSync sleepAndExit endsWhileConnecting closesDuringTransfer
+        keepsMenuAfterTextSize explainsEmptyFolder explainsSleep tapWhileStopping keepsOtherNotices)
     kobalt_add_regression(desktop.libraryDriveAction.${check}
         "$<TARGET_FILE:kobalt-drive-action-tests>" "${check}" 60 "lifecycle;integration")
 endforeach()

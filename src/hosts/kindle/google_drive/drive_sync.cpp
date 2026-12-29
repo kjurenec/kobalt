@@ -154,6 +154,7 @@ Result sync(Client &client, const Options &options)
     result.error = client.list(files);
     if (result.error != Error::None)
         return result;
+    result.found = int(files.size());
     removePartials(options.root);
     for (const auto &file : files) {
         if (record.contains(file.id))

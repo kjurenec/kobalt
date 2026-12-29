@@ -94,6 +94,7 @@ private slots:
         const auto first = run();
         QCOMPARE(first.error, drive::Error::None);
         QCOMPARE(first.added, 2);
+        QCOMPARE(first.found, 2);
         QCOMPARE(local(), QStringList({ "A.epub", "Sub/B.epub" }));
         QCOMPARE(read(root() + "/Sub/B.epub"), "second book");
         const auto second = run();
