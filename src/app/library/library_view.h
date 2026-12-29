@@ -102,6 +102,8 @@ public:
     std::function<LibrarySettings *()> createSettings;
     bool exitToHome = false;
     std::function<void(const Settings &settings)> settingsChanged;
+    // Adds Sync Google Drive to the menu. Only the Kindle host sets it.
+    std::function<void()> syncGoogleDrive;
     // On Android a book opened on its own is Kobalt's copy, which removal
     // deletes. The confirmation says so.
     bool singleBooksAreCopies = false;
