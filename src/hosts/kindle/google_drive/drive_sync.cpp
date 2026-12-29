@@ -2,7 +2,6 @@
 #include "support/main_thread.h"
 #include <QCryptographicHash>
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -10,7 +9,8 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QStorageInfo>
-#include <QUuid>
+#include <dirent.h>
+#include <memory>
 #include <unistd.h>
 
 namespace kobalt::kindle::drive {
@@ -30,12 +30,16 @@ QString safeName(QString name)
         name.chop(1);
     if (name.toUtf8().size() <= nameLimit)
         return name;
-    const auto suffix = '.' + QFileInfo(name).suffix().left(16);
+    const auto extension = QFileInfo(name).suffix().left(16);
+    const auto suffix = extension.isEmpty() ? QString() : '.' + extension;
     name.chop(suffix.size());
     while (name.toUtf8().size() + suffix.toUtf8().size() > nameLimit
            || name.back().isHighSurrogate())
         name.chop(1);
-    return name + suffix;
+    name += suffix;
+    while (edge(name.back()))
+        name.chop(1);
+    return name;
 }
 
 // The Drive files that were already handled, with the path each one got.
@@ -99,12 +103,28 @@ bool complete(QFile &part, const File &file)
     return file.md5.isEmpty() || (hash.addData(&part) && hash.result().toHex() == file.md5);
 }
 
-Error fetch(Client &client, const File &file, const QString &destination)
+// Without this, power loss can keep the record of a book but lose its name.
+void syncDirectory(const QString &path)
 {
+    const std::unique_ptr<DIR, int (*)(DIR *)> directory(
+            ::opendir(QFile::encodeName(path).constData()), ::closedir);
+    if (!directory || ::fsync(::dirfd(directory.get())) != 0)
+        qWarning("Google Drive: cannot sync the books folder");
+}
+
+// Only one download runs at a time, so an unfinished one always has this name.
+QString partialPath(const QString &root)
+{
+    return root + "/.kobalt-import.part";
+}
+
+Error fetch(Client &client, const File &file, const QString &root, const QString &local)
+{
+    const auto destination = root + '/' + local;
     const auto directory = QFileInfo(destination).path();
     if (!QDir().mkpath(directory))
         return Error::Failed;
-    QFile part(directory + "/.kobalt-" + QUuid::createUuid().toString(QUuid::Id128) + ".part");
+    QFile part(partialPath(root));
     if (!part.open(QIODevice::ReadWrite | QIODevice::NewOnly))
         return Error::Failed;
     auto error = client.download(file, part);
@@ -118,15 +138,9 @@ Error fetch(Client &client, const File &file, const QString &destination)
         error = Error::Failed;
     if (error != Error::None)
         part.remove();
+    else
+        syncDirectory(directory);
     return error;
-}
-
-void removePartials(const QString &root)
-{
-    QDirIterator files(root, { ".kobalt-*.part" }, QDir::Files | QDir::Hidden,
-                       QDirIterator::Subdirectories);
-    while (files.hasNext())
-        QFile::remove(files.next());
 }
 } // namespace
 
@@ -138,6 +152,9 @@ QString safePath(const QString &drivePath)
         if (!name.isEmpty())
             names.append(name);
     }
+    // A book called only ".epub" would otherwise lose its extension.
+    if (!names.isEmpty() && !names.last().contains('.'))
+        names.last().prepend("_.");
     return names.join('/');
 }
 
@@ -155,10 +172,15 @@ Result sync(Client &client, const Options &options)
     if (result.error != Error::None)
         return result;
     result.found = int(files.size());
-    removePartials(options.root);
+    // Power can fail before a partial file is removed.
+    QFile::remove(partialPath(options.root));
     for (const auto &file : files) {
         if (record.contains(file.id))
             continue;
+        if (client.isCancelled()) {
+            result.error = Error::Cancelled;
+            return result;
+        }
         const auto path = safePath(file.path);
         QString local;
         bool existing = false;
@@ -177,11 +199,11 @@ Result sync(Client &client, const Options &options)
                 return result;
             }
             const auto available = options.bytesAvailable
-                    ? options.bytesAvailable(options.root)
+                    ? options.bytesAvailable()
                     : QStorageInfo(QFileInfo(options.root).path()).bytesAvailable();
             const auto error = available < file.size + reservedSpace
                     ? Error::StorageFull
-                    : fetch(client, file, options.root + '/' + local);
+                    : fetch(client, file, options.root, local);
             if (error == Error::Failed) {
                 ++result.failed;
                 continue;

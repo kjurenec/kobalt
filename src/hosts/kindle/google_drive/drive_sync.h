@@ -6,10 +6,9 @@ struct Options
 {
     // Where books go, and the list of Drive files that were already handled.
     QString root, record;
-    std::function<bool()> cancelled;
     // Checked between books, so that a started download can finish.
     std::function<bool()> paused;
-    std::function<qint64(const QString &)> bytesAvailable;
+    std::function<qint64()> bytesAvailable;
 };
 
 struct Result

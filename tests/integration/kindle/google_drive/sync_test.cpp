@@ -26,9 +26,7 @@ private:
         drive::Client client(*drive::parseKey(fake->keyFile()),
                              *drive::parseFolder(fake->folderFile()), {}, fake->endpoints());
         return drive::sync(client,
-                           { root(), record(), {}, std::move(paused), [this](const QString &) {
-                                return available;
-                            } });
+                           { root(), record(), std::move(paused), [this] { return available; } });
     }
 
     static QByteArray read(const QString &path)
@@ -86,6 +84,11 @@ private slots:
         QVERIFY(name.toUtf8().size() <= 200);
         QVERIFY(name.endsWith(".epub"));
         QVERIFY(!name.contains(QChar::ReplacementCharacter));
+        // A long folder name has no extension to keep.
+        const auto folder = drive::safePath(QString(300, 'a') + "/A.epub").section('/', 0, 0);
+        QCOMPARE(folder, QString(200, 'a'));
+        // A name that is only an extension still has to open as a book.
+        QCOMPARE(drive::safePath("Sub/.epub"), "Sub/_.epub");
     }
 
     // A second sync finds nothing new and downloads nothing.
@@ -158,7 +161,7 @@ private slots:
         QCOMPARE(local(), QStringList());
         fake->items[0].md5.clear();
         // Power can fail before a partial file is removed.
-        write(root() + "/.kobalt-0123456789.part", "half");
+        write(root() + "/.kobalt-import.part", "half");
         QCOMPARE(run().added, 1);
         QCOMPARE(local(), QStringList({ "A.epub" }));
     }

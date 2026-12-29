@@ -118,6 +118,21 @@ private slots:
                  QCryptographicHash::hash("1234567", QCryptographicHash::Md5).toHex());
     }
 
+    // The folder can live in a shared drive instead of the user's own.
+    void readsSharedDrive()
+    {
+        FakeDrive fake;
+        fake.sharedDrive = true;
+        fake.items = { { "book-id-0000001", "A.epub3", FakeDrive::rootId, "12345" } };
+        auto drive = client(fake);
+        QVector<drive::File> files;
+        QCOMPARE(drive.list(files), drive::Error::None);
+        QCOMPARE(files.size(), 1);
+        QByteArray data;
+        QCOMPARE(download(drive, "book-id-0000001", data), drive::Error::None);
+        QCOMPARE(data, "12345");
+    }
+
     // A long sync can outlive its token.
     void refreshesExpiredToken()
     {

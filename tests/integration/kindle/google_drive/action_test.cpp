@@ -196,11 +196,35 @@ private:
         return false;
     }
 
-    void openBook(QSignalSpy &opened)
+    void openBook()
     {
-        const auto count = opened.count();
+        QSignalSpy opened(window.get(), &kindle::Window::bookOpened);
         emit window->findChild<shell::StartScreen *>()->bookRequested(documents() + "/text.epub");
-        QTRY_COMPARE_WITH_TIMEOUT(opened.count(), count + 1, 30000);
+        QTRY_COMPARE_WITH_TIMEOUT(opened.count(), 1, 30000);
+    }
+
+    // Leaves a book open with an import of four books on hold.
+    void pauseInBook()
+    {
+        for (int i = 2; i < 5; ++i)
+            fake->items.append({ QString("book-id-000000%1").arg(i), QString("Drive%1.epub").arg(i),
+                                 FakeDrive::rootId, epub });
+        show();
+        openBook();
+        window->closeBook();
+        QTRY_VERIFY(window->idle());
+        tapSync();
+        openBook();
+        QTRY_COMPARE(radio.released, 1);
+    }
+
+    // Leaves an import in the middle of a download that does not continue.
+    void stallDownload()
+    {
+        fake->stall = true;
+        show();
+        tapSync();
+        QTRY_COMPARE(downloaded().size(), 1);
     }
 
 private slots:
@@ -273,10 +297,9 @@ private slots:
     void neverStartsAlone()
     {
         show();
-        QSignalSpy opened(window.get(), &kindle::Window::bookOpened);
         window->simulatePowerEvent("goingToScreenSaver");
         window->simulatePowerEvent("outOfScreenSaver");
-        openBook(opened);
+        openBook();
         window->closeBook();
         QTRY_VERIFY(window->idle());
         QTRY_VERIFY(!view()->isScanning());
@@ -345,17 +368,8 @@ private slots:
     // Reading gets the device to itself. The rest follows in the Library.
     void pausesForBook()
     {
-        for (int i = 2; i < 5; ++i)
-            fake->items.append({ QString("book-id-000000%1").arg(i), QString("Drive%1.epub").arg(i),
-                                 FakeDrive::rootId, epub });
-        show();
-        QSignalSpy opened(window.get(), &kindle::Window::bookOpened);
-        openBook(opened);
-        window->closeBook();
-        QTRY_VERIFY(window->idle());
-        tapSync();
-        openBook(opened);
-        QTRY_COMPARE(radio.released, 1);
+        pauseInBook();
+        QVERIFY(!QTest::currentTestFailed());
         const auto before = fake->downloads();
         QVERIFY2(before < 4, "The sync must not finish while a book is open");
         QTest::qWait(50);
@@ -369,17 +383,8 @@ private slots:
     // Leaving Kobalt from a book ends the sync instead of resuming it.
     void exitEndsPausedSync()
     {
-        for (int i = 2; i < 5; ++i)
-            fake->items.append({ QString("book-id-000000%1").arg(i), QString("Drive%1.epub").arg(i),
-                                 FakeDrive::rootId, epub });
-        show();
-        QSignalSpy opened(window.get(), &kindle::Window::bookOpened);
-        openBook(opened);
-        window->closeBook();
-        QTRY_VERIFY(window->idle());
-        tapSync();
-        openBook(opened);
-        QTRY_COMPARE(radio.released, 1);
+        pauseInBook();
+        QVERIFY(!QTest::currentTestFailed());
         window->close();
         QTRY_VERIFY(!window->isVisible());
         QCOMPARE(radio.prepared, 1);
@@ -396,10 +401,8 @@ private slots:
     void sleepAndExit()
     {
         QFETCH(QByteArray, event);
-        fake->stall = true;
-        show();
-        tapSync();
-        QTRY_COMPARE(downloaded().size(), 1);
+        stallDownload();
+        QVERIFY(!QTest::currentTestFailed());
         QVERIFY(holdsDownload());
         window->simulatePowerEvent(event);
         QTRY_VERIFY_WITH_TIMEOUT(!holdsDownload(), 1000);
@@ -463,10 +466,8 @@ private slots:
     // After waking, the user learns that the import is not complete.
     void explainsSleep()
     {
-        fake->stall = true;
-        show();
-        tapSync();
-        QTRY_COMPARE(downloaded().size(), 1);
+        stallDownload();
+        QVERIFY(!QTest::currentTestFailed());
         window->simulatePowerEvent("goingToScreenSaver");
         QTRY_COMPARE(radio.released, 1);
         window->simulatePowerEvent("outOfScreenSaver");
@@ -476,10 +477,8 @@ private slots:
     // A tap right after waking counts, even while the old transfer still ends.
     void tapWhileStopping()
     {
-        fake->stall = true;
-        show();
-        tapSync();
-        QTRY_COMPARE(downloaded().size(), 1);
+        stallDownload();
+        QVERIFY(!QTest::currentTestFailed());
         fake->stall = false;
         window->simulatePowerEvent("goingToScreenSaver");
         window->simulatePowerEvent("outOfScreenSaver");
@@ -503,13 +502,25 @@ private slots:
         QTRY_VERIFY(says(text("google_drive.added_one")));
     }
 
+    // Nor does a result close a menu that the user is choosing from.
+    void keepsOpenMenu()
+    {
+        show();
+        tapSync();
+        openMenu();
+        QTRY_COMPARE(radio.released, 1);
+        QTest::qWait(50);
+        const QPointer<QWidget> menu = view()->findChild<QWidget *>("libraryMoreSheet");
+        QVERIFY(menu && menu->isVisible());
+        view()->dismiss();
+        QTRY_VERIFY(says(text("google_drive.added_one")));
+    }
+
     // Destroying the window in the middle of a transfer waits for its worker.
     void closesDuringTransfer()
     {
-        fake->stall = true;
-        show();
-        tapSync();
-        QTRY_COMPARE(downloaded().size(), 1);
+        stallDownload();
+        QVERIFY(!QTest::currentTestFailed());
         window.reset();
         QCOMPARE(downloaded(), QStringList());
     }

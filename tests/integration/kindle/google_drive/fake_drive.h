@@ -43,6 +43,8 @@ public:
     QVector<Request> requests;
     int pageSize = 1000, tokenStatus = 200, rejectTokens = 0, issued = 0;
     bool folderShared = true;
+    // Google hides items in a shared drive from requests that don't ask for them.
+    bool sharedDrive = false;
     // The reason of a 403 answer to every request for files.
     QByteArray forbidden;
     // Hold downloads open, or close them after half of the body.
@@ -179,8 +181,16 @@ private:
         if (!forbidden.isEmpty())
             return reply(socket, 403,
                          "{\"error\":{\"errors\":[{\"reason\":\"" + forbidden + "\"}]}}");
-        if (request.path == "/files")
+        const auto asks = [&](const char *name) {
+            return request.query.queryItemValue(name) == "true";
+        };
+        if (request.path == "/files") {
+            if (sharedDrive && !(asks("supportsAllDrives") && asks("includeItemsFromAllDrives")))
+                return reply(socket, 200, "{\"files\":[]}");
             return list(socket, request.query);
+        }
+        if (sharedDrive && !asks("supportsAllDrives"))
+            return reply(socket, 404, "{}");
         const auto id = request.path.mid(7);
         if (id == rootId)
             return folderShared

@@ -13,6 +13,7 @@
 namespace kobalt::kindle::drive {
 enum class Error {
     None,
+    SetupInvalid,
     Offline,
     KeyRejected,
     FolderNotShared,
@@ -64,6 +65,8 @@ public:
     Error list(QVector<File> &files);
     // The caller checks the size and checksum of what arrived.
     Error download(const File &file, QIODevice &output);
+
+    bool isCancelled() const { return cancelled(); }
 
 private:
     struct Reply

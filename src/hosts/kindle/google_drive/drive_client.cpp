@@ -1,5 +1,6 @@
 #include "drive_client.h"
 #include "crypto.h"
+#include "publication/book_provider.h"
 #include "support/main_thread.h"
 #include <QBuffer>
 #include <QDateTime>
@@ -30,14 +31,6 @@ bool validId(const QString &id)
 {
     static const QRegularExpression pattern(QStringLiteral("\\A[A-Za-z0-9_-]{10,}\\z"));
     return pattern.match(id).hasMatch();
-}
-
-bool readable(const QString &name)
-{
-    for (const char *extension : { ".epub", ".md", ".markdown" })
-        if (name.endsWith(QLatin1String(extension), Qt::CaseInsensitive))
-            return true;
-    return false;
 }
 
 QByteArray base64(const QByteArray &data)
@@ -274,7 +267,8 @@ Error Client::list(QVector<File> &files)
     // Drive answers a search in a folder it cannot open with an empty list.
     // Ask for the folder itself first to tell the two apart.
     QUrl about(endpoints.files.toString() + '/' + folder.id);
-    about.setQuery(QStringLiteral("fields=mimeType"));
+    // Without supportsAllDrives, a folder in a shared drive looks missing.
+    about.setQuery(QStringLiteral("fields=mimeType&supportsAllDrives=true"));
     QJsonObject object;
     if (const auto error = getJson(about, object); error != Error::None)
         return error;
@@ -290,6 +284,8 @@ Error Client::list(QVector<File> &files)
             query.addQueryItem("q", '\'' + parent + "' in parents and trashed = false");
             query.addQueryItem("fields", "nextPageToken,files(id,name,mimeType,size,md5Checksum)");
             query.addQueryItem("pageSize", "1000");
+            query.addQueryItem("supportsAllDrives", "true");
+            query.addQueryItem("includeItemsFromAllDrives", "true");
             if (!page.isEmpty())
                 query.addQueryItem("pageToken", QString::fromLatin1(QUrl::toPercentEncoding(page)));
             QUrl url = endpoints.files;
@@ -306,7 +302,7 @@ Error Client::list(QVector<File> &files)
                 if (item.value("mimeType") == folderType)
                     folders.append({ id, name + '/' });
                 // Google's own documents have no size and nothing to download.
-                else if (size > 0 && readable(name))
+                else if (size > 0 && BookProviders::builtIn().resolve({ name }))
                     files.append({ id, name, size,
                                    item.value("md5Checksum").toString().toLatin1().toLower() });
                 seen.insert(id);
@@ -320,7 +316,7 @@ Error Client::list(QVector<File> &files)
 Error Client::download(const File &file, QIODevice &output)
 {
     QUrl url(endpoints.files.toString() + '/' + file.id);
-    url.setQuery(QStringLiteral("alt=media"));
+    url.setQuery(QStringLiteral("alt=media&supportsAllDrives=true"));
     const auto error = get(url, output, file.size);
     // Only this book is gone. The folder was open a moment ago.
     return error == Error::FolderNotShared ? Error::Failed : error;

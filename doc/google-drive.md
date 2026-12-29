@@ -64,7 +64,7 @@ The code is in `src/hosts/kindle/google_drive/` and its tests are in `tests/inte
 
 ## Checks
 
-The tests use a local server and a temporary key. They never contact Google. They need the headers of OpenSSL 3, from Homebrew's `openssl@3` on a Mac.
+The tests use a local server and a temporary key. They never contact Google. They need the headers of OpenSSL 3, from Homebrew's `openssl@3` on a Mac or `libssl-dev` on Linux. Without them, CMake shows a warning and leaves these tests out. The pinned Linux image doesn't have them, so CI does not run these tests.
 
 ```sh
 cmake --build --preset mac-tests
