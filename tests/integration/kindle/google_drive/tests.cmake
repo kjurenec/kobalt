@@ -14,3 +14,18 @@ kobalt_add_regression(desktop.libraryDriveClient "$<TARGET_FILE:kobalt-drive-cli
 kobalt_add_drive_test(sync sync_test.cpp)
 kobalt_add_regression(desktop.libraryDriveSync "$<TARGET_FILE:kobalt-drive-sync-tests>"
     "" 30 "platform;integration")
+# The same host sources as the Kindle window tests.
+get_target_property(kindle_window_sources kobalt-kindle-window-tests SOURCES)
+list(FILTER kindle_window_sources EXCLUDE REGEX "window_test[.]cpp$")
+kobalt_add_drive_test(action action_test.cpp ${kindle_window_sources}
+    "${KOBALT_ROOT}/src/hosts/kindle/google_drive/drive_action.cpp")
+target_link_libraries(kobalt-drive-action-tests PRIVATE kobalt-desktop kobalt-core
+    kobalt-reader-inputs Qt6::GuiPrivate)
+target_include_directories(kobalt-drive-action-tests PRIVATE "${KOBALT_ROOT}/tests")
+target_compile_definitions(kobalt-drive-action-tests PRIVATE KOBALT_KINDLE_NATIVE_TESTING
+    KOBALT_TEST_ZIP="${KOBALT_TEST_ZIP}")
+foreach(check menuNeedsHost hiddenWithoutSetup neverStartsAlone syncAddsBooks explainsProblems
+        secondTap pausesForBook exitEndsPausedSync sleepAndExit endsWhileConnecting closesDuringTransfer)
+    kobalt_add_regression(desktop.libraryDriveAction.${check}
+        "$<TARGET_FILE:kobalt-drive-action-tests>" "${check}" 60 "lifecycle;integration")
+endforeach()

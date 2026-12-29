@@ -368,6 +368,7 @@ void Window::updateSleepView()
 
 void Window::sleepingChanged(bool sleeping)
 {
+    emit deviceSleeping(sleeping);
     if (windowHandle()) {
         windowHandle()->setProperty("kobalt.inputBlocked", sleeping);
         QEvent cancel(QEvent::UngrabMouse);

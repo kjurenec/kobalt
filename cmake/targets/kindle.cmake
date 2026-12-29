@@ -139,4 +139,5 @@ else()
 endif()
 
 include("${host_dir}/google_drive/google_drive.cmake")
+target_sources(kobalt_kindle PRIVATE "${host_dir}/google_drive/drive_action.cpp")
 target_link_libraries(kobalt_kindle PRIVATE kobalt_google_drive)
