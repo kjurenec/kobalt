@@ -14,8 +14,8 @@ struct Services
     Endpoints endpoints;
 };
 
-// Adds Sync Google Drive to the Library menu if `<profile>/google-drive/` has
-// the user's key.json and folder.txt. A sync starts only from that menu item.
+// Adds Import from Google Drive to the Library menu if `<profile>/google-drive/` has
+// the user's key.json and folder.txt. An import starts only from that menu item.
 void install(Window &window, const QString &profile, const QString &libraryRoot,
              Services services = {});
 } // namespace kobalt::kindle::drive

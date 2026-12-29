@@ -1,6 +1,6 @@
 # Google Drive on Kindle
 
-This fork can download books from one private Google Drive folder to a Kindle. In the Kobalt Library, tap **More > Sync Google Drive**. New books go to `documents/Google Drive` and appear in the Library.
+This fork can download books from one private Google Drive folder to a Kindle. In the Kobalt Library, tap **More > Import from Google Drive**. New books go to `documents/Google Drive` and appear in the Library.
 
 ## Set up
 
@@ -16,19 +16,19 @@ You need a Google Cloud service account. It is a separate account that can open 
 
 Anyone who holds the Kindle can copy the key. It gives read access to the folders you shared with that account. To revoke it, delete the key in Google Cloud. Never commit a key to this repository.
 
-## What a sync does
+## What an import does
 
-- Syncing starts only when you tap the menu item. If Wi-Fi is off, Kobalt turns it on and then off again afterwards. It does not override airplane mode.
+- An import starts only when you tap the menu item. If Wi-Fi is off, Kobalt turns it on and then off again afterwards. It does not override airplane mode.
 - Kobalt downloads EPUB and Markdown files, including those in subfolders. It skips other files, Google documents and shortcuts.
 - Kobalt never changes Google Drive. A book you delete from Drive stays on the Kindle.
 - A book you delete from the Kindle is not downloaded again. To get it back, upload it to Drive again as a new file.
 - If you replace a book in Drive with a new version of the same file, Kobalt does not download it. Upload it as a new file instead.
 - Kobalt does not replace files on the Kindle. If a different file has the same name, the new book gets a number.
-- Opening a book lets the current download finish. The rest of the sync continues when you return to the Library.
-- Sleep, USB and closing Kobalt stop the sync. Sync again to download the remaining books.
+- Opening a book lets the current download finish. The rest of the import continues when you return to the Library.
+- Sleep, USB and closing Kobalt stop the import. Import again to download the remaining books.
 - Kobalt keeps 100 MB of storage free.
 
-Kobalt records finished downloads in `kobalt/data/google-drive/downloads.json`. If you remove that file, the next sync also downloads the books you deleted from the Kindle.
+Kobalt records finished downloads in `kobalt/data/google-drive/downloads.json`. If you remove that file, the next import also downloads the books you deleted from the Kindle.
 
 ## Update this fork
 
