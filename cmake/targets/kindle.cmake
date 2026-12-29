@@ -137,3 +137,6 @@ else()
             ENVIRONMENT "KOBALT_KINDLE_DISPLAY_PROFILE=mtk300")
     endif()
 endif()
+
+include("${host_dir}/google_drive/google_drive.cmake")
+target_link_libraries(kobalt_kindle PRIVATE kobalt_google_drive)
