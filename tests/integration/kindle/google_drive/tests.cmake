@@ -11,3 +11,6 @@ endfunction()
 kobalt_add_drive_test(client client_test.cpp)
 kobalt_add_regression(desktop.libraryDriveClient "$<TARGET_FILE:kobalt-drive-client-tests>"
     "" 30 "platform;integration")
+kobalt_add_drive_test(sync sync_test.cpp)
+kobalt_add_regression(desktop.libraryDriveSync "$<TARGET_FILE:kobalt-drive-sync-tests>"
+    "" 30 "platform;integration")
