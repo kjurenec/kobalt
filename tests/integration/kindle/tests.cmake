@@ -20,3 +20,5 @@ foreach(check finishedBookStartsAgain sleepDuringOpening sleepAndUsbExit updateF
     kobalt_add_regression(lifecycle.kindle.${check} "$<TARGET_FILE:kobalt-kindle-window-tests>"
         "${check}" 120 "lifecycle;integration")
 endforeach()
+
+include("${CMAKE_CURRENT_LIST_DIR}/google_drive/tests.cmake")

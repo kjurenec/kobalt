@@ -1,0 +1,10 @@
+# Finds OpenSSL 3 for native builds. Homebrew keeps it outside the default paths.
+if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
+    foreach(prefix /opt/homebrew /usr/local)
+        if(EXISTS "${prefix}/opt/openssl@3")
+            set(OPENSSL_ROOT_DIR "${prefix}/opt/openssl@3")
+            break()
+        endif()
+    endforeach()
+endif()
+find_package(OpenSSL 3 COMPONENTS Crypto)

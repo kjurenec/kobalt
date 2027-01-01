@@ -910,6 +910,9 @@ void LibraryView::showMoreSheet()
             items.append(ui::actionItem(
                     strings::get("library.resource_folders"), "libraryMoreResourceFolders",
                     ui::ControlIcon::Folders, [this] { showResourceFolders(); }, true));
+        if (syncGoogleDrive)
+            items.append(ui::actionItem(strings::get("google_drive.sync"), "libraryMoreGoogleDrive",
+                                        ui::ControlIcon::Download, [this] { syncGoogleDrive(); }));
         if (createSettings)
             items.append(ui::actionItem(
                     strings::get("settings.title"), "libraryMoreSettings",

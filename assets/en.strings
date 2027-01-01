@@ -411,6 +411,26 @@
 "library.back" = "Back to library";
 "library.folder_unavailable" = "This folder cannot be read. Add it again to give Kobalt access.";
 
+/* google drive */
+"google_drive.sync" = "Import from Google Drive";
+"google_drive.title" = "Google Drive";
+"google_drive.syncing" = "Looking for new books…";
+"google_drive.up_to_date" = "You already have every book in your Google Drive folder.";
+"google_drive.added_one" = "1 new book was added to your Library.";
+/* Arguments: number of books */
+"google_drive.added" = "%1 new books were added to your Library.";
+"google_drive.some_failed" = "Some books couldn't be downloaded. Import again to retry.";
+"google_drive.offline" = "Kobalt couldn't reach Google Drive. Check your Wi-Fi connection and your Kindle's date and time, then try again.";
+"google_drive.key_rejected" = "Google didn't accept your key file. Check the file and your Kindle's date and time.";
+"google_drive.not_shared" = "Kobalt couldn't open your Google Drive folder. Check the folder link and that you've shared the folder with your service account.";
+"google_drive.api_disabled" = "The Google Drive API is turned off for your service account. Turn it on in Google Cloud, wait a few minutes, then try again.";
+"google_drive.no_books" = "There are no EPUB or Markdown books in your Google Drive folder.";
+"google_drive.slept" = "The import stopped when your Kindle went to sleep. Import again to download the rest.";
+"google_drive.setup_invalid" = "Kobalt couldn't read your Google Drive setup files. Copy key.json and folder.txt to your Kindle again.";
+"google_drive.storage_full" = "There isn't enough space on your Kindle for the next book.";
+"google_drive.record_damaged" = "Kobalt couldn't read its list of downloaded books. Remove downloads.json from the google-drive folder to start a new one.";
+"google_drive.failed" = "Kobalt couldn't finish importing from Google Drive. Try again later.";
+
 /* about */
 "about.update_recovered" = "The new reader could not start. Your previous reader and reading data have been restored.";
 "about.build_number" = "Build %1";

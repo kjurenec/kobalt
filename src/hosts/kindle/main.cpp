@@ -1,3 +1,4 @@
+#include "google_drive/drive_action.h"
 #include "window.h"
 #include "build_info.h"
 #include <cstdio>
@@ -319,6 +320,7 @@ int main(int argc, char **argv)
     if (placeholder.isEmpty())
         placeholder = placeholderFontFamily(assets, fallbackCopies.emplace());
     kindle::Window window(paths, std::move(fonts), placeholder, library, running, feed);
+    kindle::drive::install(window, profile, library);
     TerminationHandler termination;
     if (!termination.install(window)) {
         qCritical() << "Cannot install graceful termination handler";

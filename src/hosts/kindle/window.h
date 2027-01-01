@@ -64,6 +64,10 @@ public:
     bool deviceFailed() const { return deviceFailure; }
 
     bool libraryContains(const QString &path) const;
+
+    // Turns Wi-Fi on for a download, with time for a cold connection.
+    SyncNetworkFactory downloadNetwork() const { return host.integrations.dictionaryWifiFallback; }
+
     void setPreview(bool enabled);
     void startDeviceLifecycle();
 #ifdef KOBALT_DEVICE_EVAL
@@ -86,6 +90,7 @@ signals:
     void bookOpened();
     void bookClosed();
     void bookFailed(QString error);
+    void deviceSleeping(bool sleeping);
 
 protected:
     void resizeEvent(QResizeEvent *) override;
